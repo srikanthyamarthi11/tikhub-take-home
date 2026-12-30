@@ -1,0 +1,84 @@
+# Single command start: `docker compose up --build`
+#
+# Three services only. There is deliberately no Redis and no message broker --
+# see DESIGN.md: every guarantee in this problem is a transactional guarantee,
+# and Postgres already provides the primitives (SKIP LOCKED, serialisable
+# transactions, durable commit). Adding a cache or queue would introduce the
+# "cache or queue data is lost" failure mode the brief asks us to survive.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: marketplace
+      POSTGRES_PASSWORD: marketplace
+      POSTGRES_DB: marketplace
+    ports:
+      - "5433:5432"          # 5433 on the host to avoid clashing with a local pg
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketplace -d marketplace"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    # tuned down deliberately: this is a demo box, not a production server
+    command: >
+      postgres
+      -c shared_buffers=64MB
+      -c max_connections=100
+      -c fsync=on
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+
+  mockpay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: mockpay
+    environment:
+      MOCKPAY_ADDR: ":8081"
+      CALLBACK_BASE_URL: "http://api:8080"
+      # knobs the brief asks for: duplicate, delayed and out-of-order callbacks
+      CALLBACK_DUPLICATE_RATE: "0.30"
+      CALLBACK_DELAY_MAX_MS: "1500"
+      CALLBACK_FAILURE_RATE: "0.10"
+    ports:
+      - "8081:8081"
+    depends_on:
+      api:
+        condition: service_started
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    environment:
+      API_URL: "http://api:8080"
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_started
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    environment:
+      DATABASE_URL: "postgres://marketplace:marketplace@db:5432/marketplace?sslmode=disable"
+      API_ADDR: ":8080"
+      MOCKPAY_URL: "http://mockpay:8081"
+      # 15 minute inventory hold, 7 day settlement -- overridable so the
+      # verification script can exercise expiry without waiting 15 minutes
+      RESERVATION_TTL: "15m"
+      SETTLEMENT_DELAY: "168h"
+      SECRET_ENC_KEY: "demo-only-32-byte-key-change-me!"
+      SEED_ON_START: "1"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:
