@@ -292,7 +292,23 @@ each I checked the test fails against the old code before trusting it.
   query is scoped by owner in SQL, so changing the header cannot read another
   user's data — but anyone can claim to be anyone.
 - **The payment callback endpoint is unauthenticated.** A real provider sends an
-  HMAC signature and it would be verified before the row is written.
+  HMAC signature and it would be verified before the row is written. The
+  browser also chooses the charge amount, because it calls the provider
+  directly; a server-side `POST /api/orders/{id}/checkout` would take that
+  choice away from it. This is the most serious gap in the build.
+- **A refund that arrives before its payment is dropped.** `applyEvent` returns
+  early for a `refunded` event on an order still in `pending_payment`, and the
+  caller then marks the event processed. A later success delivers the order and
+  the refund never happens. An event whose precondition has not occurred *yet*
+  must be deferred, not discarded — that distinction is missing.
+- **Approving a withdrawal does not re-check the balance.** The balance is
+  checked when the request is made; if a refund claws money back before an
+  admin approves, the payout still goes through and the seller's balance goes
+  negative. `refundOrder` and `MatureSettlements` would also need to take the
+  same account lock for the check to mean anything.
+- **A duplicate licence key can be loaded twice.** Unit rows are unique, but
+  nothing constrains the key text, so the same key could reach two buyers. A
+  `UNIQUE (product_id, secret_hash)` over a keyed hash would close it.
 - **The verification script does not test crash recovery.** The design is
   sweep-based specifically so that killing the process is survivable, and the
   expiry/settlement sweeps are covered by tests, but there is no automated
@@ -302,6 +318,20 @@ each I checked the test fails against the old code before trusting it.
 - **Parked callbacks have no replay UI.** They are queryable and carry their
   error, but un-parking one is a manual `UPDATE`.
 - **Load was tested at 150–200 concurrent buyers**, not thousands.
+
+## Engineering docs
+
+`docs/` holds the working documentation for the system:
+
+| File | What it is |
+| --- | --- |
+| [docs/overview.md](docs/overview.md) | The product, the five guarantees, and the state machines. Read first. |
+| [docs/architecture.md](docs/architecture.md) | How it is put together, the decisions, and when to revisit them. |
+| [docs/standards/](docs/standards/) | The rules for changing money, concurrency, the API and the tests. |
+
+These separate what the code **does today** from what it **should do**, and say
+so explicitly where the two differ. The gaps listed above are the same ones the
+standards name as targets; they are written down rather than discovered later.
 
 ## Screen recording
 
