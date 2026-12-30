@@ -1,0 +1,158 @@
+/* A settlement tool is read, not admired: dense rows, quiet chrome, and the
+   numbers doing the talking. One accent colour, reserved for the primary action. */
+
+:root {
+  --bg:        #f6f7f9;
+  --surface:   #ffffff;
+  --border:    #e3e6ea;
+  --border-strong: #d4d8de;
+  --ink:       #1c2024;
+  --ink-muted: #6b7482;
+  --ink-faint: #99a1ad;
+  --accent:    #1f6feb;
+  --pos:       #1a7f37;
+  --neg:       #cf222e;
+  --warn:      #9a6700;
+
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Money and counts line up only with tabular figures. */
+.num, .money, td.num, th.num { font-variant-numeric: tabular-nums; text-align: right; }
+
+.app { max-width: 1060px; margin: 0 auto; padding: 0 20px 64px; }
+
+/* ---------------------------------------------------------------- top bar */
+
+.topbar {
+  display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  padding: 22px 0 18px; border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.topbar h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.topbar .sub { color: var(--ink-faint); font-size: 12px; }
+.topbar .spacer { flex: 1; }
+
+.identity { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-muted); }
+.identity select {
+  font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  padding: 5px 8px;
+}
+.identity select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ----------------------------------------------------------------- panels */
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 18px; }
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+}
+.panel-head h2 { font-size: 12px; font-weight: 600; margin: 0; letter-spacing: 0.02em; }
+.panel-note { padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--ink-muted); font-size: 12px; }
+.panel-body { padding: 16px; }
+
+/* ------------------------------------------------------------------ stats */
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 18px; }
+@media (max-width: 680px) { .stats { grid-template-columns: 1fr; } }
+
+.stat { background: var(--surface); padding: 14px 16px; }
+.stat-label { display: block; font-size: 11px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-value { display: block; font-size: 22px; font-weight: 600; margin: 6px 0 3px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.stat-value.is-neg { color: var(--neg); }
+.stat-hint { font-size: 12px; color: var(--ink-faint); }
+
+/* ----------------------------------------------------------------- tables */
+
+table { width: 100%; border-collapse: collapse; }
+th {
+  font-size: 11px; font-weight: 600; color: var(--ink-muted);
+  text-transform: uppercase; letter-spacing: 0.04em;
+  text-align: left; padding: 8px 16px; border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #fafbfc; }
+td.id { color: var(--ink-faint); font-variant-numeric: tabular-nums; width: 1%; white-space: nowrap; }
+td.title { font-weight: 500; }
+.dim { color: var(--ink-faint); }
+
+.money.is-neg { color: var(--neg); }
+
+/* ---------------------------------------------------------------- statuses */
+
+/* A dot plus plain text reads faster than a row of filled pills. */
+.status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ink-muted); }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.status-ok    { color: var(--pos); }
+.status-wait  { color: var(--warn); }
+.status-bad   { color: var(--neg); }
+.status-off   { color: var(--ink-faint); }
+
+/* ---------------------------------------------------------------- controls */
+
+button {
+  font: inherit; font-weight: 500; padding: 6px 12px; border-radius: var(--radius);
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: #f3f4f6; }
+button:disabled { color: var(--ink-faint); cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover:not(:disabled) { background: #1a5fd0; }
+button.primary:disabled { background: #a9c4f3; border-color: #a9c4f3; color: #fff; }
+
+button.link { border: none; background: none; color: var(--accent); padding: 0; font-weight: 400; }
+button.link:hover { text-decoration: underline; background: none; }
+
+/* ------------------------------------------------------------------ states */
+
+.state { padding: 24px 16px; color: var(--ink-muted); text-align: center; font-size: 13px; }
+.state-empty strong { display: block; color: var(--ink); font-weight: 500; margin-bottom: 2px; }
+
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: 12px; border-bottom: 1px solid var(--border); }
+.banner-ok  { background: #f0f8f2; color: #14682e; }
+.banner-bad { background: #fdf2f2; color: #a8231f; }
+
+/* Skeleton rows keep the table from jumping when data lands. */
+.skeleton { height: 10px; border-radius: 3px; background: linear-gradient(90deg, #eceef1, #f5f6f8, #eceef1); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+code.secret {
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #f3f4f6; border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* Two small buttons in a table cell, kept on one line. */
+.row-actions {
+  display: inline-flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* Reject is destructive, so it reads as an outline, not a second primary. */
+button.danger {
+  color: var(--neg);
+  border-color: color-mix(in srgb, var(--neg) 35%, var(--line));
+}
+button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--neg) 6%, transparent);
+  border-color: var(--neg);
+}
