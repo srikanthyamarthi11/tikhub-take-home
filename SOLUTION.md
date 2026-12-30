@@ -44,6 +44,19 @@ go version; node --version; psql --version     # PowerShell
 go version && node --version && psql --version # bash / zsh
 ```
 
+On Windows the PostgreSQL installer does **not** put `psql` on `PATH`, so that
+last one fails even though the server is installed and running. Add it:
+
+```
+$env:PATH = "C:\Program Files\PostgreSQL\16\bin;" + $env:PATH
+```
+
+To keep it across sessions, set it once in the user environment:
+
+```
+[Environment]::SetEnvironmentVariable("PATH", "C:\Program Files\PostgreSQL\16\bin;" + [Environment]::GetEnvironmentVariable("PATH","User"), "User")
+```
+
 **2. Create the database.** A fresh install listens on **5432**; the Docker
 setup maps the container to **5433**. Use whichever your server is actually on
 and keep it the same in step 3 — that mismatch is the most common way to get
