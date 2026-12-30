@@ -335,4 +335,4 @@ standards name as targets; they are written down rather than discovered later.
 
 ## Screen recording
 
-<!-- TODO: paste the Loom / YouTube unlisted / Drive link here before submitting -->
+**https://youtu.be/qdg97_PILkc**
