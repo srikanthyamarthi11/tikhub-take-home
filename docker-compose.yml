@@ -58,6 +58,8 @@ services:
     depends_on:
       api:
         condition: service_started
+      mockpay:
+        condition: service_started
 
   api:
     build:
