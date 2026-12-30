@@ -1,4 +1,15 @@
+# build output
+/bin/
+*.exe
+web/dist/
+
+# node
 node_modules/
+
+# local env
 .env
+.env.local
+
 *.log
 .DS_Store
+scripts/local.ps1
