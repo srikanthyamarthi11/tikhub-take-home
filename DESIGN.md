@@ -28,9 +28,10 @@
 **There is no Redis and no message broker, on purpose.** Every guarantee in this
 problem is a transactional guarantee, and Postgres already provides the
 primitives: row locks, `SKIP LOCKED`, serialisable isolation, durable commit.
-Adding a cache or a queue would introduce exactly the failure mode the brief
-asks us to survive — *"if cache or queue data is lost, users never lose money"* —
-so it would create a problem in order to solve it. The point at which I would
+Adding a cache or a queue would put part of the money state outside the
+transaction that commits it, which is precisely what the guarantees forbid: a
+balance must reconcile from the ledger entries, and a duplicated callback must
+be rejected by the same commit that records it. The point at which I would
 add a broker is when callback volume stops fitting in a 200 ms poll, and the
 first step would be `LISTEN/NOTIFY` for latency with the sweep still underneath
 as the recovery path, not instead of it.
