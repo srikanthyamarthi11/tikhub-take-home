@@ -36,10 +36,12 @@ Everything below is written for a machine with nothing installed yet.
 | Node | 22+ | `winget install OpenJS.NodeJS.LTS` | `brew install node` |
 | PostgreSQL | 16+ | `winget install PostgreSQL.PostgreSQL.16` | `brew install postgresql@16` |
 
-Close and reopen the terminal afterwards so `PATH` picks them up, then check:
+Close and reopen the terminal afterwards so `PATH` picks them up, then check.
+Windows PowerShell 5.1 has no `&&`, so separate the commands with `;` there:
 
 ```
-go version && node --version && psql --version
+go version; node --version; psql --version     # PowerShell
+go version && node --version && psql --version # bash / zsh
 ```
 
 **2. Create the database.** A fresh install listens on **5432**; the Docker
@@ -86,9 +88,13 @@ The seeder prints the demo accounts and their ids.
 the environment from step 3.
 
 ```
-go run ./cmd/api                        # :8080
-go run ./cmd/mockpay                    # :8081
-cd web && npm install && npm run dev    # :5173  (npm install only the first time)
+go run ./cmd/api        # terminal 1, :8080
+go run ./cmd/mockpay    # terminal 2, :8081
+
+# terminal 3, :5173 -- npm install is only needed the first time
+cd web
+npm install
+npm run dev
 ```
 
 Then open **http://localhost:5173**.
