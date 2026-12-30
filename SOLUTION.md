@@ -23,6 +23,13 @@ That migrates the schema, seeds demo data and starts four services:
 > compose file, both Dockerfiles and the nginx config are written and reviewed
 > but untested. Everything below under "Without Docker" *is* verified, and that
 > is how every result quoted in this repository was produced.
+>
+> Those no-Docker instructions were then followed from a clean install on a
+> second Windows 11 machine, and the stack came up there. Three mistakes in
+> them surfaced only on that machine and are fixed here: `&&` is a parse error
+> in Windows PowerShell 5.1, the PostgreSQL installer does not put `psql` on
+> `PATH`, and the default `DATABASE_URL` points at 5433 while a standard
+> install listens on 5432.
 
 ### Without Docker (the verified path)
 
@@ -97,20 +104,47 @@ go run ./cmd/seed
 
 The seeder prints the demo accounts and their ids.
 
-**5. Start the four processes, each in its own terminal.** Every terminal needs
-the environment from step 3.
+**5. Start three processes, each in its own terminal.** Each one runs in the
+foreground and holds its terminal — that is correct, do not stop it. The two Go
+processes need the environment from step 3 **in their own terminal**; variables
+do not carry across windows, and the API exits immediately without
+`SECRET_ENC_KEY`.
+
+*Terminal A — the API, on :8080.* Paste step 3's line first, then:
 
 ```
-go run ./cmd/api        # terminal 1, :8080
-go run ./cmd/mockpay    # terminal 2, :8081
+cd ~/tikhub-take-home
+go run ./cmd/api
+```
 
-# terminal 3, :5173 -- npm install is only needed the first time
-cd web
-npm install
+It should sit there logging. If it returns to a prompt, read the error: a
+missing `SECRET_ENC_KEY` or a `DATABASE_URL` on the wrong port are the two
+usual causes. Do not go on until it stays up.
+
+*Terminal B — the payment provider, on :8081.* Paste step 3's line first, then:
+
+```
+cd ~/tikhub-take-home
+go run ./cmd/mockpay
+```
+
+*Terminal C — the web UI, on :5173.* No environment needed here:
+
+```
+cd ~/tikhub-take-home/web
+npm install     # first time only
 npm run dev
 ```
 
 Then open **http://localhost:5173**.
+
+If the page loads but shows *"request failed (500) — is the API running on
+:8080?"*, the UI is fine and the API is not: the dev server reports an
+unreachable API that way. Check terminal A, and confirm with:
+
+```
+curl http://localhost:8080/healthz      # expect {"status":"ok"}
+```
 
 On Windows the three PowerShell scripts in `scripts/` do steps 3–5 for you:
 `scripts\reset-demo.ps1`, `scripts\dev-api.ps1`, `scripts\dev-mockpay.ps1`.
