@@ -26,20 +26,96 @@ That migrates the schema, seeds demo data and starts four services:
 
 ### Without Docker (the verified path)
 
-Needs Go 1.27+, Node 22+ and a PostgreSQL 16 reachable on port 5433.
+Everything below is written for a machine with nothing installed yet.
+
+**1. Install the three dependencies.**
+
+| | Version | Windows | macOS |
+|---|---|---|---|
+| Go | 1.27+ | `winget install GoLang.Go` | `brew install go` |
+| Node | 22+ | `winget install OpenJS.NodeJS.LTS` | `brew install node` |
+| PostgreSQL | 16+ | `winget install PostgreSQL.PostgreSQL.16` | `brew install postgresql@16` |
+
+Close and reopen the terminal afterwards so `PATH` picks them up, then check:
 
 ```
-# 1. schema and demo data
-export DATABASE_URL='postgres://marketplace:marketplace@127.0.0.1:5433/marketplace?sslmode=disable'
+go version && node --version && psql --version
+```
+
+**2. Create the database.** A fresh install listens on **5432**; the Docker
+setup maps the container to **5433**. Use whichever your server is actually on
+and keep it the same in step 3 — that mismatch is the most common way to get
+`connection refused` here.
+
+```
+psql -U postgres -p 5432 -c "CREATE USER marketplace WITH PASSWORD 'marketplace' CREATEDB;"
+psql -U postgres -p 5432 -c "CREATE DATABASE marketplace OWNER marketplace;"
+```
+
+**3. Set the environment.** `SECRET_ENC_KEY` must be exactly 32 bytes; the
+process refuses to start otherwise. `SETTLEMENT_DELAY` is 7 days in production
+— shorten it or you will not see settlement happen while you watch.
+
+macOS / Linux:
+
+```
+export DATABASE_URL='postgres://marketplace:marketplace@127.0.0.1:5432/marketplace?sslmode=disable'
 export SECRET_ENC_KEY='demo-only-32-byte-key-change-me!'
+export SETTLEMENT_DELAY='5s'
+```
+
+Windows PowerShell:
+
+```
+$env:DATABASE_URL   = "postgres://marketplace:marketplace@127.0.0.1:5432/marketplace?sslmode=disable"
+$env:SECRET_ENC_KEY = "demo-only-32-byte-key-change-me!"
+$env:SETTLEMENT_DELAY = "5s"
+```
+
+**4. Create the schema and demo data.** Both are idempotent; re-running adds
+nothing.
+
+```
 go run ./cmd/migrate -dir db/migrations
 go run ./cmd/seed
-
-# 2. services, each in its own shell
-go run ./cmd/api          # :8080
-go run ./cmd/mockpay      # :8081
-cd web && npm install && npm run dev   # :5173
 ```
+
+The seeder prints the demo accounts and their ids.
+
+**5. Start the four processes, each in its own terminal.** Every terminal needs
+the environment from step 3.
+
+```
+go run ./cmd/api                        # :8080
+go run ./cmd/mockpay                    # :8081
+cd web && npm install && npm run dev    # :5173  (npm install only the first time)
+```
+
+Then open **http://localhost:5173**.
+
+On Windows the three PowerShell scripts in `scripts/` do steps 3–5 for you:
+`scripts\reset-demo.ps1`, `scripts\dev-api.ps1`, `scripts\dev-mockpay.ps1`.
+If Go or psql are not on `PATH`, create `scripts\local.ps1` to add them — it is
+gitignored.
+
+### Walking through it
+
+Buying and paying are **two separate steps**, as they are in a real checkout:
+the browser goes to the payment provider, and the server only learns the outcome
+from the callback that comes back. So after **Buy** you must click **Pay**.
+
+1. As `dave@buyer.test`, click **Buy**. Stock drops immediately — it is held,
+   not sold.
+2. Click **Pay** on that order. It becomes `delivered` on its own once the
+   callback arrives; **Reveal keys** shows the decrypted licence key.
+3. Switch to the seller who owns that product. Their share appears under
+   *Pending settlement*, then moves to *Available to withdraw*. Click
+   **Withdraw**.
+4. Switch to `admin@demo.test` to **Approve** or **Reject** it. A decision
+   cannot be reversed; trying returns 409.
+
+An order that is never paid releases its stock after `RESERVATION_TTL`
+(15 minutes by default).
 
 ## Verification
 
